@@ -75,11 +75,6 @@ jobs:
               "fontWeight = if (conversation.unreadCount > 0) FontWeight.Medium else FontWeight.Normal,",
               "fontWeight = if (conversation.unreadCount > 0) FontWeight.Bold else FontWeight.SemiBold,"
           )
-          if "import androidx.compose.foundation.layout.weight" not in s:
-              s = s.replace(
-                  "import androidx.compose.foundation.layout.width",
-                  "import androidx.compose.foundation.layout.width\nimport androidx.compose.foundation.layout.weight"
-              )
           p.write_text(s, encoding="utf-8")
           PY
 

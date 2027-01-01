@@ -27,54 +27,49 @@ jobs:
           start = s.index("            // Samsung One UI Expanded Header")
           end = s.index("            // Toolbar Row:", start)
           compact_header = """            // Samsung Messages compact toolbar: title and actions share one row.
-                      if (isSelectionMode) {
-                          Column(
-                              horizontalAlignment = Alignment.CenterHorizontally,
-                              modifier = Modifier
-                                  .fillMaxWidth()
-                                  .padding(top = 18.dp, bottom = 8.dp, start = 20.dp, end = 20.dp)
-                          ) {
-                              Text(
-                                  text = "${selectedThreadIds.size} selected",
-                                  fontSize = 24.sp,
-                                  fontWeight = FontWeight.Medium,
-                                  color = MaterialTheme.colorScheme.onBackground,
-                                  textAlign = TextAlign.Center
-                              )
-                          }
-                      }
+          if (isSelectionMode) {
+              Column(
+                  horizontalAlignment = Alignment.CenterHorizontally,
+                  modifier = Modifier
+                      .fillMaxWidth()
+                      .padding(top = 18.dp, bottom = 8.dp, start = 20.dp, end = 20.dp)
+              ) {
+                  Text(
+                      text = "${selectedThreadIds.size} selected",
+                      fontSize = 24.sp,
+                      fontWeight = FontWeight.Medium,
+                      color = MaterialTheme.colorScheme.onBackground,
+                      textAlign = TextAlign.Center
+                  )
+              }
+          }
 
           """
           s = s[:start] + compact_header + s[end:]
 
-          old = """              } else {
-                          Row(
-                              verticalAlignment = Alignment.CenterVertically,
-                              horizontalArrangement = Arrangement.End,
-                              modifier = Modifier
-                                  .fillMaxWidth()
-                                  .padding(horizontal = 10.dp)
-                          ) {
-                              if (bottomTab == 0) {"""
-          new = """              } else {
-                          Row(
-                              verticalAlignment = Alignment.CenterVertically,
-                              horizontalArrangement = Arrangement.End,
-                              modifier = Modifier
-                                  .fillMaxWidth()
-                                  .padding(start = 18.dp, end = 18.dp, top = 30.dp)
-                          ) {
-                              Text(
-                                  text = if (bottomTab == 0) "Messages" else "Contacts",
-                                  fontSize = 22.sp,
-                                  fontWeight = FontWeight.Bold,
-                                  color = MaterialTheme.colorScheme.onBackground,
-                                  modifier = Modifier.weight(1f)
-                              )
-                              if (bottomTab == 0) {"""
-          if old not in s:
-              raise SystemExit("Could not locate the normal toolbar block; refusing to apply a partial patch.")
-          s = s.replace(old, new, 1)
+          toolbar_start = s.index("            // Toolbar Row:")
+          normal_branch = s.index("            } else {", toolbar_start)
+          row_start = s.index("                Row(", normal_branch)
+          action_marker = "                    if (bottomTab == 0) {"
+          action_pos = s.index(action_marker, row_start)
+          row_prefix = s[normal_branch:action_pos]
+          if ".padding(horizontal = 10.dp)" not in row_prefix:
+              raise SystemExit("Normal toolbar padding not found; refusing partial patch.")
+          row_prefix = row_prefix.replace(
+              ".padding(horizontal = 10.dp)",
+              ".padding(start = 18.dp, end = 18.dp, top = 30.dp)",
+              1
+          )
+          title = """                    Text(
+                        text = if (bottomTab == 0) "Messages" else "Contacts",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f)
+                    )
+          """
+          s = s[:normal_branch] + row_prefix + title + s[action_pos:]
+
           s = s.replace("size = 40.dp", "size = 36.dp")
           s = s.replace(
               "fontWeight = if (conversation.unreadCount > 0) FontWeight.Medium else FontWeight.Normal,",
